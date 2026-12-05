@@ -176,6 +176,7 @@ class AccountScreen extends StatelessWidget {
                 ),
               ),
             ),
+            ListTile(leading: const Icon(Icons.key_outlined), title: const Text('Change password'), onTap: () => showChangePasswordDialog(context)),
             ListTile(
               leading: const Icon(Icons.logout),
               title: const Text('Sign out'),

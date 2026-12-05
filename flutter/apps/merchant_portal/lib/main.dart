@@ -80,6 +80,7 @@ class _MerchantHomeState extends State<MerchantHome> {
       title: store.name,
       actions: [
         _OpenToggle(store: store, onChanged: (m) => setState(() => _store = m)),
+        IconButton(tooltip: 'Change password', icon: const Icon(Icons.key_outlined), onPressed: () => showChangePasswordDialog(context)),
         const ThemeToggleButton(),
         IconButton(tooltip: 'Sign out', icon: const Icon(Icons.logout), onPressed: SwiftScope.of(context).session.signOut),
       ],

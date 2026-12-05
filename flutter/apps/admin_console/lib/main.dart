@@ -69,6 +69,7 @@ class AdminHome extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Center(child: Text('${user.fullName} · ${titleCase(user.role)}', style: Theme.of(context).textTheme.labelLarge)),
         ),
+        IconButton(tooltip: 'Change password', icon: const Icon(Icons.key_outlined), onPressed: () => showChangePasswordDialog(context)),
         const ThemeToggleButton(),
         IconButton(tooltip: 'Sign out', icon: const Icon(Icons.logout), onPressed: session.signOut),
       ],

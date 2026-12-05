@@ -17,3 +17,4 @@ export 'src/widgets/common.dart';
 export 'src/widgets/charts.dart';
 export 'src/widgets/swift_map.dart';
 export 'src/widgets/place_picker.dart';
+export 'src/widgets/password_dialog.dart';

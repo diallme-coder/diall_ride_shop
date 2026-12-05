@@ -28,6 +28,7 @@ Access tokens last 15 minutes. Call `POST /auth/refresh` to rotate. The Flutter 
 |---|---|---|
 | GET | `/me` | user, permissions, driver/merchant/rewards summary |
 | PATCH | `/me` | `fullName?, avatarUrl?, themePref? (system\|light\|dark)` |
+| POST | `/me/password` | `{currentPassword, newPassword}` → new token pair; other sessions are signed out (staff need 12+ characters) |
 | GET / POST / DELETE | `/me/places`, `/me/places/:id` | saved places `{label, address, lat, lng}` |
 | GET | `/me/notifications` · POST `/me/notifications/:id/read` | in-app inbox |
 

@@ -1,8 +1,12 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { latLngSql, one, pointSql, query } from '../db.js';
-import { notFound } from '../lib/errors.js';
+import { latLngSql, one, pointSql, query, tx } from '../db.js';
+import { notFound, unprocessable } from '../lib/errors.js';
 import { userDto } from '../lib/dto.js';
+import { audit } from '../lib/audit.js';
+import { hashPassword, verifyPassword } from '../lib/password.js';
+import { SELF_SERVICE_ROLES } from '../rbac/permissions.js';
+import { issueTokens } from './auth.js';
 import { validate } from '../middleware/validate.js';
 import { idParam, latitude, longitude } from './schemas.js';
 
@@ -73,6 +77,25 @@ router.delete('/places/:id', validate(idParam, 'params'), async (req, res) => {
   const { rowCount } = await query('DELETE FROM saved_places WHERE id = $1 AND user_id = $2', [req.valid.params.id, req.user.id]);
   if (!rowCount) throw notFound();
   res.status(204).end();
+});
+
+const passwordSchema = z.object({ currentPassword: z.string().min(1).max(128), newPassword: z.string().min(8).max(128) });
+
+/** Change password: ends every other session and returns a fresh token pair for this one. */
+router.post('/password', validate(passwordSchema), async (req, res) => {
+  const { currentPassword, newPassword } = req.valid.body;
+  const user = await one('SELECT * FROM users WHERE id = $1', [req.user.id]);
+  // 422 rather than 401 so clients don't mistake a typo for an expired session.
+  if (!(await verifyPassword(currentPassword, user.password_hash))) throw unprocessable('Your current password is incorrect');
+  if (!SELF_SERVICE_ROLES.includes(user.role_key) && newPassword.length < 12) throw unprocessable('Staff passwords need at least 12 characters');
+  const hash = await hashPassword(newPassword);
+  const session = await tx(async (db) => {
+    await db.query('UPDATE users SET password_hash = $2 WHERE id = $1', [user.id, hash]);
+    await db.query('UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [user.id]);
+    await audit(db, { actorId: user.id, action: 'user.password_changed', entity: 'user', entityId: user.id, ip: req.ip });
+    return issueTokens(db, user);
+  });
+  res.json(session);
 });
 
 router.get('/notifications', async (req, res) => {

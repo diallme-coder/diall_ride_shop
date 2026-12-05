@@ -82,6 +82,7 @@ class DocumentsScreen extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Column(children: [
                   ListTile(leading: Icon(scope.theme.icon), title: Text(scope.theme.label), onTap: scope.theme.cycle),
+                  ListTile(leading: const Icon(Icons.key_outlined), title: const Text('Change password'), onTap: () => showChangePasswordDialog(context)),
                   ListTile(leading: const Icon(Icons.logout), title: const Text('Sign out'), onTap: scope.session.signOut),
                 ]),
               ),
