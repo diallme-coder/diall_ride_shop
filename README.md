@@ -59,7 +59,7 @@ Without keys everything still works: prices use an offline distance estimate, th
 current location and saved places, and maps show a schematic preview.
 
 ## Deploy (Render)
-`render.yaml` describes the full stack: Postgres, API, and the four web apps.
+`render.yaml` describes the full stack: Postgres, API, and the four web apps. Render generates `JWT_SECRET`, `SUPERADMIN_PASSWORD` (login `admin@swiftride.app`) and `DEMO_PASSWORD`; read them on the API service's Environment tab, then change the admin password in the app (key icon). Add `GOOGLE_MAPS_API_KEY` (API) and `GOOGLE_MAPS_WEB_KEY` (web apps) in the dashboard when ready.
 The API runs migrations and creates the first Super Admin on every start (both are idempotent).
 Web apps build with `flutter/tool/build_web.sh`, which installs Flutter on the build machine.
 
