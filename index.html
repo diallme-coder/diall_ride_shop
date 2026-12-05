@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f8f6">
+    <meta name="description" content="Plan a ride and shop local favorites, all in one place.">
+    <title>Diall — Your day, made easier</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <a class="brand" href="#home" aria-label="Diall home"><span class="brand-mark">d<span>.</span></span><span>diall<span class="brand-dot">.</span></span></a>
+        <p class="side-label">YOUR EVERYDAY, SIMPLIFIED</p>
+        <nav class="navigation" aria-label="Main navigation">
+          <a class="nav-link active" href="#home"><span class="nav-icon">⌂</span> Home</a>
+          <a class="nav-link" href="#rides"><span class="nav-icon">↗</span> Rides</a>
+          <a class="nav-link" href="#shop"><span class="nav-icon">▦</span> Shop</a>
+          <button class="nav-link" type="button" data-open-cart><span class="nav-icon">▢</span> Your cart <span class="nav-count" data-cart-count>0</span></button>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="side-card"><span class="side-card-icon">✳</span><strong>A little more joy<br>in every day.</strong><p>More time for the things that matter.</p></div>
+          <div class="profile"><span class="avatar">D</span><span><strong>Welcome to Diall</strong><small>Explore your neighborhood</small></span><span class="profile-arrow">↗</span></div>
+        </div>
+      </aside>
+
+      <main id="home" class="main-content">
+        <header class="topbar">
+          <a class="mobile-brand" href="#home">diall<span>.</span></a>
+          <div class="location"><span class="location-icon">⌖</span><span><small>YOUR EVERYDAY COMPANION</small><strong>Where to today? <span>⌄</span></strong></span></div>
+          <div class="top-actions"><span class="demo-pill"><span></span> Demo experience</span><button class="cart-button" type="button" data-open-cart aria-label="Open shopping cart">▢ <span data-cart-count>0</span></button></div>
+        </header>
+
+        <div class="content">
+          <section class="intro">
+            <div><p class="eyebrow"><span>✳</span> A LITTLE HELP FOR YOUR EVERYDAY</p><h1>Good days start here<span>.</span></h1><p>Get where you’re going, and get the things you love.</p></div>
+            <div class="intro-date">MADE FOR YOUR EVERYDAY <span>↗</span></div>
+          </section>
+
+          <section class="hero" aria-label="Explore Diall">
+            <div class="hero-copy"><span class="hero-kicker">MEET YOUR NEW EVERYDAY APP <span>✳</span></span><h2>Go places.<br>Get things.<br><em>Live more.</em></h2><p>From the ride there to the little things you need, we’ve got your day covered.</p><div class="hero-links"><a href="#rides" class="button button-dark">Book a ride <span>↗</span></a><a href="#shop" class="hero-link">Explore the shop <span>↗</span></a></div></div>
+            <div class="hero-art" aria-hidden="true"><div class="art-sun">✳</div><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-bag"><div class="bag-handle"></div><span>✳</span></div><div class="art-car"><div class="car-roof"></div><div class="car-window"></div><div class="car-body"><span>•••</span></div><div class="wheel wheel-one"></div><div class="wheel wheel-two"></div></div><div class="art-tag">GOOD DAYS<br>ARE AHEAD <span>↗</span></div></div>
+            <span class="hero-index">01 / YOUR DAY, YOUR WAY</span>
+          </section>
+
+          <div class="section-heading services-heading"><div><p class="eyebrow">LET’S GET GOING</p><h2>What can we help with?</h2></div><span class="section-note">A little bit of everything, just for you.</span></div>
+          <div class="service-grid">
+            <section id="rides" class="ride-card">
+              <div class="card-heading"><div><span class="service-icon ride-icon">↗</span><span class="card-kicker">GET THERE WITH DIALL</span><h3>Need a ride?</h3><p>From A to B, made easy.</p></div><span class="card-arrow">↗</span></div>
+              <form id="ride-form">
+                <div class="route-fields"><label><span class="route-dot pickup-dot"></span><span class="sr-only">Pickup location</span><input id="pickup" name="pickup" placeholder="Enter pickup location" required maxlength="100"></label><label><span class="route-dot destination-dot"></span><span class="sr-only">Destination</span><input id="destination" name="destination" placeholder="Where are you going?" required maxlength="100"></label></div>
+                <button class="button button-dark ride-submit" type="submit">See ride options <span>→</span></button>
+              </form>
+              <div id="ride-result" class="ride-result" aria-live="polite"></div>
+            </section>
+            <a class="shop-card" href="#shop"><div><span class="service-icon shop-icon">▦</span><span class="card-kicker">THE GOOD STUFF, DELIVERED</span><h3>Shop your favorites.</h3><p>Everyday essentials and little delights, all in one place.</p><span class="shop-cta">Explore the shop <span>↗</span></span></div><div class="shop-art" aria-hidden="true"><span class="shop-sparkle">✳</span><span class="shop-bag">♥</span><span class="shop-orange">●</span></div><span class="card-arrow">↗</span></a>
+          </div>
+
+          <section id="shop" class="shop-section">
+            <div class="section-heading"><div><p class="eyebrow">A LITTLE SOMETHING FOR YOU</p><h2>Shop the everyday.</h2><p class="section-description">Good finds for wherever the day takes you.</p></div><span class="section-note">CURATED WITH CARE <span class="heading-star">✳</span></span></div>
+            <div class="shop-toolbar"><div class="filters" role="group" aria-label="Filter products"><button class="filter active" data-category="All" type="button">All finds</button><button class="filter" data-category="Fresh" type="button">Fresh</button><button class="filter" data-category="Pantry" type="button">Pantry</button><button class="filter" data-category="Lifestyle" type="button">Lifestyle</button></div><label class="search"><span>⌕</span><span class="sr-only">Search products</span><input id="product-search" type="search" placeholder="Search the shop"></label></div>
+            <div id="product-grid" class="product-grid"></div><p id="empty-products" class="empty-products" hidden>No finds match your search. Try something else.</p>
+          </section>
+          <footer><span class="footer-brand">diall<span>.</span></span><span>A LITTLE MORE JOY IN THE EVERYDAY ✳</span><span>MADE FOR YOU, EVERYWHERE.</span></footer>
+        </div>
+      </main>
+    </div>
+    <div id="cart-backdrop" class="backdrop" hidden></div>
+    <aside id="cart-panel" class="cart-panel" aria-label="Shopping cart" aria-hidden="true">
+      <div class="cart-header"><div><p class="eyebrow">YOUR GOOD FINDS</p><h2>Your cart<span>.</span></h2></div><button id="close-cart" class="close-button" type="button" aria-label="Close cart">×</button></div>
+      <div id="cart-items" class="cart-items"></div>
+      <div class="cart-footer"><div class="cart-total"><span>Subtotal</span><strong id="cart-total">$0.00</strong></div><p>Demo only. No payment or delivery will be processed.</p><button id="checkout" class="button button-dark" type="button">Place demo order <span>→</span></button><p id="checkout-message" class="checkout-message" aria-live="polite"></p></div>
+    </aside>
+  </body>
+</html>
