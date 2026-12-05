@@ -49,7 +49,7 @@ services:
         destination: /index.html
     envVars:
       - key: API_URL
-        value: https://swiftride-api.onrender.com
+        value: https://swiftride-api-rghi.onrender.com
 
   - type: web
     name: swiftride-merchant
@@ -62,7 +62,7 @@ services:
         destination: /index.html
     envVars:
       - key: API_URL
-        value: https://swiftride-api.onrender.com
+        value: https://swiftride-api-rghi.onrender.com
 
   - type: web
     name: swiftride-customer
@@ -75,7 +75,7 @@ services:
         destination: /index.html
     envVars:
       - key: API_URL
-        value: https://swiftride-api.onrender.com
+        value: https://swiftride-api-rghi.onrender.com
 
   - type: web
     name: swiftride-driver
@@ -88,4 +88,4 @@ services:
         destination: /index.html
     envVars:
       - key: API_URL
-        value: https://swiftride-api.onrender.com
+        value: https://swiftride-api-rghi.onrender.com
