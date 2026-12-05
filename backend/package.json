@@ -1,0 +1,32 @@
+{
+  "name": "swiftride-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SwiftRide API: rides, food delivery and package delivery",
+  "type": "module",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "migrate": "node scripts/migrate.js",
+    "bootstrap": "node scripts/bootstrap.js",
+    "release": "node scripts/migrate.js && node scripts/bootstrap.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@socket.io/redis-adapter": "^8.3.0",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.16.0",
+    "pino": "^9.7.0",
+    "pino-http": "^10.5.0",
+    "redis": "^4.7.1",
+    "socket.io": "^4.8.1",
+    "zod": "^3.25.0"
+  }
+}

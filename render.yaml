@@ -1,0 +1,99 @@
+# Render Blueprint for the full SwiftRide stack.
+# Secrets marked `sync: false` are entered in the Render dashboard, never committed.
+databases:
+  - name: swiftride-db
+    plan: free
+    databaseName: swiftride
+    user: swiftride
+    postgresMajorVersion: "16"
+
+services:
+  - type: web
+    name: swiftride-api
+    runtime: node
+    plan: free
+    buildCommand: npm --prefix backend install --omit=dev
+    # Migrations + first accounts are idempotent, so they run on every start.
+    startCommand: cd backend && npm run release && npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: swiftride-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: "*"
+      - key: GOOGLE_MAPS_API_KEY
+        sync: false
+      - key: SUPERADMIN_EMAIL
+        sync: false
+      - key: SUPERADMIN_PASSWORD
+        sync: false
+      - key: SEED_DEMO
+        value: "true"
+      - key: DEMO_PASSWORD
+        sync: false
+
+  - type: web
+    name: swiftride-admin
+    runtime: static
+    buildCommand: bash flutter/tool/build_web.sh admin_console
+    staticPublishPath: flutter/apps/admin_console/build/web
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: API_URL
+        sync: false
+      - key: GOOGLE_MAPS_WEB_KEY
+        sync: false
+
+  - type: web
+    name: swiftride-merchant
+    runtime: static
+    buildCommand: bash flutter/tool/build_web.sh merchant_portal
+    staticPublishPath: flutter/apps/merchant_portal/build/web
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: API_URL
+        sync: false
+      - key: GOOGLE_MAPS_WEB_KEY
+        sync: false
+
+  - type: web
+    name: swiftride-customer
+    runtime: static
+    buildCommand: bash flutter/tool/build_web.sh customer_app
+    staticPublishPath: flutter/apps/customer_app/build/web
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: API_URL
+        sync: false
+      - key: GOOGLE_MAPS_WEB_KEY
+        sync: false
+
+  - type: web
+    name: swiftride-driver
+    runtime: static
+    buildCommand: bash flutter/tool/build_web.sh driver_app
+    staticPublishPath: flutter/apps/driver_app/build/web
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: API_URL
+        sync: false
+      - key: GOOGLE_MAPS_WEB_KEY
+        sync: false

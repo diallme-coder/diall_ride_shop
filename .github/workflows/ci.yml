@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  api-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm test
+
+  database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: swiftride
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/swiftride
+      SUPERADMIN_EMAIL: ci-admin@example.com
+      SUPERADMIN_PASSWORD: ci-password-123456
+      SEED_DEMO: "true"
+      DEMO_PASSWORD: ci-demo-pass
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - name: Migrate, seed and bootstrap (twice, to prove they are idempotent)
+        run: npm run release && npm run release
+
+  flutter:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [customer_app, driver_app, merchant_portal, admin_console]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Analyze
+        working-directory: flutter/apps/${{ matrix.app }}
+        run: flutter pub get && flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Build web
+        run: bash flutter/tool/build_web.sh ${{ matrix.app }}
+        env:
+          API_URL: https://example.invalid

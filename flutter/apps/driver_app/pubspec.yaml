@@ -1,0 +1,22 @@
+name: swiftride_driver
+description: SwiftRide driver app — go online, accept jobs, navigate, earn.
+version: 1.0.0+1
+publish_to: none
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+  flutter: ">=3.24.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  swiftride_core:
+    path: ../../packages/swiftride_core
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true

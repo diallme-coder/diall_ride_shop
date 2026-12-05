@@ -1,0 +1,43 @@
+# Local development: PostgreSQL 16 + PostGIS and the API.
+#   docker compose up -d db          # database only (run the API with `npm run dev`)
+#   docker compose up --build        # database + API container
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_DB: swiftride
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d swiftride"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@db:5432/swiftride
+      JWT_SECRET: ${JWT_SECRET:-local-dev-secret-change-me}
+      NODE_ENV: production
+      PORT: 4000
+      CORS_ORIGINS: "*"
+      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
+      SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL:-}
+      SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:-}
+      SEED_DEMO: ${SEED_DEMO:-false}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+    ports:
+      - "4000:4000"
+
+volumes:
+  pgdata:
