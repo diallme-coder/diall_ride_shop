@@ -63,6 +63,19 @@ current location and saved places, and maps show a schematic preview.
 The API runs migrations and creates the first Super Admin on every start (both are idempotent).
 Web apps build with `flutter/tool/build_web.sh`, which installs Flutter on the build machine.
 
+## Live deployment (Render)
+| App | URL | Sign in as |
+|---|---|---|
+| Customer (web) | https://swiftride-customer.onrender.com | `customer@demo.swiftride.app` |
+| Driver (web) | https://swiftride-driver.onrender.com | `driver@demo.swiftride.app` (approved, parked at Times Square) |
+| Merchant Portal | https://swiftride-merchant.onrender.com | `merchant@demo.swiftride.app` (Midtown Kitchen) |
+| Admin Dashboard + Super Admin | https://swiftride-admin-88cw.onrender.com | `admin@swiftride.app` (Super Admin) · `ops@swiftride.app` (Admin) · `manager@swiftride.app` (Manager) |
+| API | https://swiftride-api-rghi.onrender.com/health | — |
+
+Passwords are set through the API service's environment on Render (`SUPERADMIN_PASSWORD`, `ADMIN_PASSWORD`, `MANAGER_PASSWORD`,
+`DEMO_CUSTOMER_PASSWORD`, `DEMO_DRIVER_PASSWORD`, `DEMO_MERCHANT_PASSWORD`). Changing one there resets that account on the next deploy;
+changing it in the app (key icon / Change password) is kept.
+
 ## Status
 Built: everything in the table above, end to end. Payments are deliberately deferred — completed jobs record a
 `pending` payment so a provider (for example Stripe Connect) can be added without changing the flows.
