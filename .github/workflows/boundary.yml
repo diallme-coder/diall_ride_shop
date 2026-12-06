@@ -1,0 +1,29 @@
+name: Country boundary (for service zones)
+
+on:
+  workflow_dispatch:
+    inputs:
+      iso3:
+        description: ISO 3166-1 alpha-3 code, lowercase (e.g. gin)
+        required: true
+        default: gin
+      tolerance:
+        description: Simplification tolerance in degrees (0.01 ≈ 1 km)
+        required: true
+        default: "0.01"
+
+jobs:
+  boundary:
+    runs-on: ubuntu-latest
+    steps:
+      # This repository uses Git's SHA-256 object format, which actions/checkout cannot fetch yet.
+      - name: Checkout
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git fetch -q --depth 1 origin "${{ github.ref }}"
+          git checkout -q FETCH_HEAD
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node backend/scripts/country-boundary.js "${{ inputs.iso3 }}" "${{ inputs.tolerance }}"
