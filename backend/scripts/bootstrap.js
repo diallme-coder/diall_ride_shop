@@ -1,8 +1,15 @@
 // First-run accounts, created from environment variables (never hard-coded):
-//   SUPERADMIN_EMAIL + SUPERADMIN_PASSWORD  → the first Super Admin (skipped if the email exists)
-//   SEED_DEMO=true + DEMO_PASSWORD          → demo customer, approved driver and an open restaurant in Manhattan
+//   SUPERADMIN_EMAIL + SUPERADMIN_PASSWORD   → Super Admin
+//   ADMIN_EMAIL + ADMIN_PASSWORD             → Admin            (optional)
+//   MANAGER_EMAIL + MANAGER_PASSWORD         → Manager          (optional)
+//   SEED_DEMO=true + DEMO_PASSWORD           → demo customer, approved driver and an open restaurant in Manhattan
+//     (DEMO_CUSTOMER_PASSWORD / DEMO_DRIVER_PASSWORD / DEMO_MERCHANT_PASSWORD override DEMO_PASSWORD per account)
+//
+// A password from the environment is applied when the account is created, and again only when that
+// environment value changes. A password changed later in the app is therefore kept across restarts.
+import { createHash } from 'node:crypto';
 import pg from 'pg';
-import { hashPassword } from '../src/lib/password.js';
+import { hashPassword, verifyPassword } from '../src/lib/password.js';
 
 const env = process.env;
 const client = new pg.Client({
@@ -10,34 +17,65 @@ const client = new pg.Client({
   ssl: env.DATABASE_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
 });
 
-async function ensureUser({ role, fullName, email, phone, password }) {
-  const existing = await client.query('SELECT id FROM users WHERE lower(email) = lower($1)', [email]);
-  if (existing.rows[0]) return { id: existing.rows[0].id, created: false };
+const FINGERPRINT_KEY = 'bootstrap_password_fingerprints';
+let fingerprints = {};
+const fingerprint = (email, password) => createHash('sha256').update(`${email.toLowerCase()}\n${password}`).digest('hex');
+
+async function ensureUser({ role, fullName, email, phone, password, minLength = 8 }) {
+  if (password.length < minLength) throw new Error(`Password for ${email} must be at least ${minLength} characters`);
+  const key = email.toLowerCase();
+  const fp = fingerprint(email, password);
+  const existing = await client.query('SELECT id, password_hash FROM users WHERE lower(email) = lower($1)', [email]);
+  if (existing.rows[0]) {
+    const { id } = existing.rows[0];
+    if (fingerprints[key] !== fp) {
+      await client.query('UPDATE users SET password_hash = $2, role_key = $3, status = $4 WHERE id = $1', [id, await hashPassword(password), role, 'active']);
+      await client.query('UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [id]);
+      fingerprints[key] = fp;
+      console.log(`${role}: ${email} — password updated from environment`);
+    } else {
+      console.log(`${role}: ${email} — unchanged`);
+    }
+    return { id, created: false };
+  }
   const { rows } = await client.query(
-    'INSERT INTO users (role_key, full_name, email, phone, password_hash) VALUES ($1, $2, $3, $4, $5) RETURNING id',
+    'INSERT INTO users (role_key, full_name, email, phone, password_hash) VALUES ($1, $2, $3, $4, $5) RETURNING id, password_hash',
     [role, fullName, email, phone ?? null, await hashPassword(password)],
   );
+  if (!(await verifyPassword(password, rows[0].password_hash))) throw new Error(`Password check failed for ${email}`);
+  fingerprints[key] = fp;
+  console.log(`${role}: ${email} — created`);
   return { id: rows[0].id, created: true };
 }
 
 await client.connect();
 try {
+  const stored = await client.query('SELECT value FROM platform_settings WHERE key = $1', [FINGERPRINT_KEY]);
+  fingerprints = stored.rows[0]?.value ?? {};
+
   if (env.SUPERADMIN_EMAIL && env.SUPERADMIN_PASSWORD) {
-    if (env.SUPERADMIN_PASSWORD.length < 12) throw new Error('SUPERADMIN_PASSWORD must be at least 12 characters');
-    const sa = await ensureUser({ role: 'super_admin', fullName: 'Super Admin', email: env.SUPERADMIN_EMAIL, password: env.SUPERADMIN_PASSWORD });
-    console.log(sa.created ? `created super admin ${env.SUPERADMIN_EMAIL}` : 'super admin already exists');
+    await ensureUser({ role: 'super_admin', fullName: 'Super Admin', email: env.SUPERADMIN_EMAIL, password: env.SUPERADMIN_PASSWORD, minLength: 12 });
   } else {
     console.log('SUPERADMIN_EMAIL / SUPERADMIN_PASSWORD not set; skipping super admin');
   }
+  if (env.ADMIN_EMAIL && env.ADMIN_PASSWORD) {
+    await ensureUser({ role: 'admin', fullName: 'Operations Admin', email: env.ADMIN_EMAIL, password: env.ADMIN_PASSWORD, minLength: 12 });
+  }
+  if (env.MANAGER_EMAIL && env.MANAGER_PASSWORD) {
+    await ensureUser({ role: 'manager', fullName: 'Operations Manager', email: env.MANAGER_EMAIL, password: env.MANAGER_PASSWORD, minLength: 12 });
+  }
 
   if (env.SEED_DEMO === 'true') {
-    if (!env.DEMO_PASSWORD || env.DEMO_PASSWORD.length < 8) throw new Error('SEED_DEMO needs DEMO_PASSWORD (8+ characters)');
-    const password = env.DEMO_PASSWORD;
+    const demo = (specific) => specific || env.DEMO_PASSWORD;
+    if (!demo(env.DEMO_CUSTOMER_PASSWORD) || !demo(env.DEMO_DRIVER_PASSWORD) || !demo(env.DEMO_MERCHANT_PASSWORD)) {
+      throw new Error('SEED_DEMO needs DEMO_PASSWORD or the three DEMO_*_PASSWORD variables');
+    }
 
-    const customer = await ensureUser({ role: 'customer', fullName: 'Demo Customer', email: 'customer@demo.swiftride.app', phone: '+12125550101', password });
+    const customer = await ensureUser({ role: 'customer', fullName: 'Demo Customer', email: 'customer@demo.swiftride.app', phone: '+12125550101', password: demo(env.DEMO_CUSTOMER_PASSWORD) });
     await client.query('INSERT INTO reward_accounts (user_id) VALUES ($1) ON CONFLICT DO NOTHING', [customer.id]);
 
-    const driver = await ensureUser({ role: 'driver', fullName: 'Demo Driver', email: 'driver@demo.swiftride.app', phone: '+12125550102', password });
+    const driver = await ensureUser({ role: 'driver', fullName: 'Demo Driver', email: 'driver@demo.swiftride.app', phone: '+12125550102', password: demo(env.DEMO_DRIVER_PASSWORD) });
+    await client.query('INSERT INTO reward_accounts (user_id) VALUES ($1) ON CONFLICT DO NOTHING', [driver.id]);
     await client.query(
       `INSERT INTO drivers (user_id, verification_status, reviewed_at, current_location, last_seen_at)
        VALUES ($1, 'approved', now(), ST_SetSRID(ST_MakePoint(-73.9855, 40.7580), 4326)::geography, now())
@@ -59,7 +97,7 @@ try {
       }
     }
 
-    const owner = await ensureUser({ role: 'merchant', fullName: 'Demo Restaurant Owner', email: 'merchant@demo.swiftride.app', phone: '+12125550103', password });
+    const owner = await ensureUser({ role: 'merchant', fullName: 'Demo Restaurant Owner', email: 'merchant@demo.swiftride.app', phone: '+12125550103', password: demo(env.DEMO_MERCHANT_PASSWORD) });
     if (owner.created) {
       const { rows } = await client.query(
         `INSERT INTO merchants (owner_user_id, zone_id, name, description, cuisines, phone, address, location, status, is_open, prep_time_min)
@@ -95,6 +133,12 @@ try {
     );
     console.log('demo data ready (customer@ / driver@ / merchant@demo.swiftride.app)');
   }
+
+  await client.query(
+    `INSERT INTO platform_settings (key, value) VALUES ($1, $2)
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
+    [FINGERPRINT_KEY, fingerprints],
+  );
 } finally {
   await client.end();
 }

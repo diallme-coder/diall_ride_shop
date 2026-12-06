@@ -41,6 +41,10 @@ jobs:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/swiftride
       SUPERADMIN_EMAIL: ci-admin@example.com
       SUPERADMIN_PASSWORD: ci-password-123456
+      ADMIN_EMAIL: ci-ops@example.com
+      ADMIN_PASSWORD: ci-admin-password-1
+      MANAGER_EMAIL: ci-manager@example.com
+      MANAGER_PASSWORD: ci-manager-password-1
       SEED_DEMO: "true"
       DEMO_PASSWORD: ci-demo-pass
     defaults:
