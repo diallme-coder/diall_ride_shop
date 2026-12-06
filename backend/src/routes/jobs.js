@@ -24,7 +24,8 @@ async function loadVisibleJob(req) {
 }
 
 router.post('/quotes', requirePermission('jobs.create'), validate(quoteRequest), async (req, res) => {
-  const q = await buildQuotes(req.valid.body);
+  const body = req.valid.body;
+  const q = await buildQuotes({ ...body, merchantId: body.food?.merchantId, items: body.food?.items });
   res.json({
     zone: { id: q.zone.id, name: q.zone.name },
     currency: q.currency,
