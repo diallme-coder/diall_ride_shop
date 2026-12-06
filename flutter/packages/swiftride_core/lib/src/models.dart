@@ -1,5 +1,7 @@
 // Plain data classes for API payloads. Parsing is defensive: the apps should not crash on a missing field.
 
+
+import 'format.dart' show kCurrency;
 int asInt(dynamic v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
 double? asDouble(dynamic v) => v == null ? null : (v is num ? v.toDouble() : double.tryParse('$v'));
 DateTime? asDate(dynamic v) => v == null ? null : DateTime.tryParse('$v');
