@@ -1,0 +1,34 @@
+name: Smoke test (live API)
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: API base URL
+        required: true
+        default: https://swiftride-api-rghi.onrender.com
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      # This repository uses Git's SHA-256 object format, which actions/checkout cannot fetch yet.
+      - name: Checkout
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git fetch -q --depth 1 origin "${{ github.ref }}"
+          git checkout -q FETCH_HEAD
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Wake the API (free instances sleep)
+        run: |
+          for i in $(seq 1 30); do curl -fsS "${{ inputs.api_url }}/health" && exit 0; sleep 5; done; exit 1
+      - name: Run smoke test
+        working-directory: backend
+        env:
+          API_URL: ${{ inputs.api_url }}
+        run: |
+          npm install --no-save socket.io-client@4
+          node scripts/smoke.js
