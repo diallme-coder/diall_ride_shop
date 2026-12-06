@@ -124,7 +124,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
                     child: Text('${rewards['points'] ?? 0} points · ${titleCase('${rewards['tier'] ?? 'bronze'}')} member',
                         style: theme.textTheme.titleMedium),
                   ),
-                  Text('100 pts = \$1', style: theme.textTheme.bodySmall),
+                  Text('100 pts = 1 000 GNF', style: theme.textTheme.bodySmall),
                 ]),
               ),
           ]),

@@ -88,9 +88,9 @@ class RewardsScreen extends StatelessWidget {
               const SectionCard(
                 title: 'How it works',
                 child: Column(children: [
-                  InfoRow(icon: Icons.add_circle_outline, label: 'Earn', value: '1 point per \$1 on every completed ride, order or delivery'),
+                  InfoRow(icon: Icons.add_circle_outline, label: 'Earn', value: '1 point per 1 000 GNF on every completed ride, order or delivery'),
                   InfoRow(icon: Icons.trending_up, label: 'Tiers', value: 'Silver 1.25×, Gold 1.5×, Platinum 2× points'),
-                  InfoRow(icon: Icons.redeem, label: 'Redeem', value: '100 points = \$1 off — switch it on at checkout'),
+                  InfoRow(icon: Icons.redeem, label: 'Redeem', value: '100 points = 1 000 GNF off — switch it on at checkout'),
                 ]),
               ),
               const SizedBox(height: 16),

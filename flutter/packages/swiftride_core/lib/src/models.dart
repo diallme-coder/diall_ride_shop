@@ -116,7 +116,7 @@ class Job {
   Map<String, dynamic> get _food => asMap(raw['food']);
   Map<String, dynamic> get _package => asMap(raw['package']);
 
-  String get currency => '${_fare['currency'] ?? 'USD'}';
+  String get currency => '${_fare['currency'] ?? kCurrency}';
   int get estimateCents => asInt(_fare['estimateCents']);
   int get discountCents => asInt(_fare['discountCents']);
   int? get finalCents => _fare['finalCents'] == null ? null : asInt(_fare['finalCents']);
@@ -218,7 +218,7 @@ class Offer {
   int get tripDistanceM => asInt(raw['tripDistanceM']);
   int get tripDurationS => asInt(raw['tripDurationS']);
   int? get earningsCents => raw['estimatedEarningsCents'] == null ? null : asInt(raw['estimatedEarningsCents']);
-  String get currency => '${raw['currency'] ?? 'USD'}';
+  String get currency => '${raw['currency'] ?? kCurrency}';
   DateTime get expiresAt => asDate(raw['expiresAt']) ?? DateTime.now().add(const Duration(seconds: 20));
 }
 
@@ -234,7 +234,7 @@ class QuoteOption {
 class Quote {
   Quote(this.raw);
   final Map<String, dynamic> raw;
-  String get currency => '${raw['currency'] ?? 'USD'}';
+  String get currency => '${raw['currency'] ?? kCurrency}';
   int get distanceM => asInt(asMap(raw['route'])['distanceM']);
   int get durationS => asInt(asMap(raw['route'])['durationS']);
   String? get polyline => asMap(raw['route'])['polyline'] as String?;

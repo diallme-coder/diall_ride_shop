@@ -3,6 +3,7 @@
 // Creates throwaway accounts under @smoke.swiftride.test, exercises every service, then cancels what it booked.
 // Socket.IO is checked when the optional `socket.io-client` package is installed.
 import assert from 'node:assert/strict';
+import { formatMoney as gnf } from '../src/domain/money.js';
 
 const BASE = (process.env.API_URL ?? 'http://localhost:4000').replace(/\/$/, '');
 const stamp = Date.now();
@@ -29,8 +30,12 @@ async function step(name, fn) {
   }
 }
 
-const timesSquare = { lat: 40.758, lng: -73.9855, address: 'Times Square, New York, NY' };
-const brooklyn = { lat: 40.7003, lng: -73.9967, address: 'Brooklyn Bridge Park, Brooklyn, NY' };
+// SwiftRide operates in Guinea only.
+const kaloum = { lat: 9.5092, lng: -13.7122, address: 'Kaloum, Conakry' };
+const kipe = { lat: 9.6000, lng: -13.6300, address: 'Kipé, Ratoma, Conakry' };
+const kindia = { lat: 10.0570, lng: -12.8640, address: 'Kindia' };
+const freetown = { lat: 8.4840, lng: -13.2340, address: 'Freetown, Sierra Leone' };
+const inGuinea = (p) => p.lat > 7.1 && p.lat < 12.7 && p.lng > -15.1 && p.lng < -7.6;
 const ctx = {};
 
 await step('health', async () => {
@@ -66,8 +71,8 @@ await step('customer is blocked from admin', async () => {
   await call('GET', '/admin/overview', { token: ctx.customer.accessToken, expect: 403 });
 });
 
-await step('restaurants near Times Square', async () => {
-  const r = await call('GET', '/merchants?lat=40.758&lng=-73.9855', { token: ctx.customer.accessToken });
+await step('restaurants near Kaloum', async () => {
+  const r = await call('GET', '/merchants?lat=9.5092&lng=-13.7122', { token: ctx.customer.accessToken });
   assert.ok(r.items.length > 0, 'expected the demo restaurant');
   ctx.merchant = r.items[0];
   return `${r.items.length} store(s), first: ${ctx.merchant.name} (${ctx.merchant.distanceM} m)`;
@@ -76,58 +81,66 @@ await step('restaurants near Times Square', async () => {
 await step('menu', async () => {
   const m = await call('GET', `/merchants/${ctx.merchant.id}`, { token: ctx.customer.accessToken });
   ctx.item = m.menu[0].items[0];
-  return `${m.menu.length} categories, first item ${ctx.item.name} $${(ctx.item.priceCents / 100).toFixed(2)}`;
+  return `${m.menu.length} categories, first item ${ctx.item.name} ${gnf(ctx.item.priceCents)}`;
 });
 
-await step('address search (1821 Andrews Ave)', async () => {
-  const r = await call('GET', '/maps/autocomplete?q=1821%20Andrews%20Ave%20Bronx&lat=40.758&lng=-73.9855', { token: ctx.customer.accessToken });
+await step('address search (Kipé) stays in Guinea', async () => {
+  const r = await call('GET', '/maps/autocomplete?q=Kip%C3%A9%20Conakry&lat=9.5092&lng=-13.7122', { token: ctx.customer.accessToken });
   assert.ok(r.items.length > 0, 'no suggestions');
   const place = await call('GET', `/maps/place/${encodeURIComponent(r.items[0].placeId)}`, { token: ctx.customer.accessToken });
   assert.ok(Number.isFinite(place.lat) && Number.isFinite(place.lng));
+  assert.ok(inGuinea(place), `suggestion outside Guinea: ${place.address}`);
   return `${r.items.length} suggestions; first: ${place.address} (${place.lat.toFixed(4)}, ${place.lng.toFixed(4)})`;
 });
 
 await step('reverse geocode a pin', async () => {
-  const r = await call('GET', '/maps/reverse?lat=40.758&lng=-73.9855', { token: ctx.customer.accessToken });
+  const r = await call('GET', '/maps/reverse?lat=9.5092&lng=-13.7122', { token: ctx.customer.accessToken });
   assert.ok(!r.address.startsWith('Pinned location'), `no street address: ${r.address}`);
   return r.address;
 });
 
 await step('ride quote', async () => {
-  const q = await call('POST', '/quotes', { token: ctx.customer.accessToken, body: { type: 'ride', pickup: timesSquare, dropoff: brooklyn } });
+  const q = await call('POST', '/quotes', { token: ctx.customer.accessToken, body: { type: 'ride', pickup: kaloum, dropoff: kipe } });
   assert.ok(q.options.length >= 1);
   assert.notEqual(q.route.source, 'estimate', 'expected a real driving route (Google or OSRM)');
   assert.ok(q.route.polyline, 'expected a route line to draw');
+  const economy = q.options.find((o) => o.vehicleClass === 'economy');
+  assert.ok(economy && economy.totalCents >= 20000 && economy.totalCents <= 150000, `economy fare looks wrong: ${economy?.totalCents}`);
+  assert.ok(q.options.some((o) => o.vehicleClass === 'bike'), 'expected a Moto option');
   ctx.rideQuote = q;
-  return `${q.route.distanceM} m via ${q.route.source}; ${q.options.map((o) => `${o.vehicleClass} $${(o.totalCents / 100).toFixed(2)}`).join(', ')}`;
+  return `${q.route.distanceM} m via ${q.route.source}; ${q.options.map((o) => `${o.vehicleClass} ${gnf(o.totalCents, o.currency ?? q.currency)}`).join(', ')}`;
 });
 
-await step('outside the service zone is refused', async () => {
-  await call('POST', '/quotes', {
-    token: ctx.customer.accessToken, expect: 422,
-    body: { type: 'ride', pickup: timesSquare, dropoff: { lat: 34.05, lng: -118.24, address: 'Los Angeles' } },
-  });
+await step('upcountry trip (Conakry → Kindia) is quoted', async () => {
+  const q = await call('POST', '/quotes', { token: ctx.customer.accessToken, body: { type: 'ride', pickup: kipe, dropoff: kindia } });
+  return `${Math.round(q.route.distanceM / 1000)} km, economy ${gnf(q.options.find((o) => o.vehicleClass === 'economy')?.totalCents ?? 0)}`;
+});
+
+await step('outside Guinea is refused', async () => {
+  await call('POST', '/quotes', { token: ctx.customer.accessToken, expect: 422, body: { type: 'ride', pickup: kaloum, dropoff: freetown } });
+  await call('POST', '/quotes', { token: ctx.customer.accessToken, expect: 422, body: { type: 'ride', pickup: { lat: 40.758, lng: -73.9855, address: 'New York' }, dropoff: kipe } });
 });
 
 await step('promo WELCOME20', async () => {
-  const r = await call('POST', '/promos/validate', { token: ctx.customer.accessToken, body: { code: 'welcome20', type: 'ride', subtotalCents: 2500 } });
+  const r = await call('POST', '/promos/validate', { token: ctx.customer.accessToken, body: { code: 'welcome20', type: 'ride', subtotalCents: 150000 } });
   assert.equal(r.ok, true);
-  return `discount $${(r.discountCents / 100).toFixed(2)}`;
+  assert.equal(r.discountCents, 20000, 'expected the 20 000 GNF cap');
+  return `discount ${gnf(r.discountCents)}`;
 });
 
 await step('book ride (with promo) → searching', async () => {
   const job = await call('POST', '/jobs', {
     token: ctx.customer.accessToken, expect: 201,
-    body: { type: 'ride', pickup: timesSquare, dropoff: brooklyn, vehicleClass: 'economy', promoCode: 'WELCOME20' },
+    body: { type: 'ride', pickup: kaloum, dropoff: kipe, vehicleClass: 'economy', promoCode: 'WELCOME20' },
   });
   ctx.ride = job;
   assert.equal(job.status, 'searching');
   assert.ok(job.fare.discountCents > 0);
-  return `${job.code} $${(job.fare.estimateCents / 100).toFixed(2)} − $${(job.fare.discountCents / 100).toFixed(2)}`;
+  return `${job.code} ${gnf(job.fare.estimateCents)} − ${gnf(job.fare.discountCents)}`;
 });
 
 await step('second ride while one is active is refused', async () => {
-  await call('POST', '/jobs', { token: ctx.customer.accessToken, expect: 409, body: { type: 'ride', pickup: timesSquare, dropoff: brooklyn, vehicleClass: 'economy' } });
+  await call('POST', '/jobs', { token: ctx.customer.accessToken, expect: 409, body: { type: 'ride', pickup: kaloum, dropoff: kipe, vehicleClass: 'economy' } });
 });
 
 await step('live socket: job:subscribe', async () => {
@@ -167,26 +180,26 @@ await step('track + cancel ride', async () => {
 });
 
 await step('promo use returned after cancel', async () => {
-  const r = await call('POST', '/promos/validate', { token: ctx.customer.accessToken, body: { code: 'WELCOME20', type: 'ride', subtotalCents: 2500 } });
+  const r = await call('POST', '/promos/validate', { token: ctx.customer.accessToken, body: { code: 'WELCOME20', type: 'ride', subtotalCents: 30000 } });
   assert.equal(r.ok, true, r.reason);
 });
 
 await step('food quote + order → pending_merchant → cancel', async () => {
   const food = { merchantId: ctx.merchant.id, items: [{ menuItemId: ctx.item.id, quantity: 2 }] };
-  const q = await call('POST', '/quotes', { token: ctx.customer.accessToken, body: { type: 'food', dropoff: brooklyn, food } });
+  const q = await call('POST', '/quotes', { token: ctx.customer.accessToken, body: { type: 'food', dropoff: kipe, food } });
   const b = q.options[0].breakdown;
   assert.equal(b.subtotalCents, ctx.item.priceCents * 2);
-  const job = await call('POST', '/jobs', { token: ctx.customer.accessToken, expect: 201, body: { type: 'food', dropoff: brooklyn, food } });
+  const job = await call('POST', '/jobs', { token: ctx.customer.accessToken, expect: 201, body: { type: 'food', dropoff: kipe, food } });
   assert.equal(job.status, 'pending_merchant');
   await call('POST', `/jobs/${job.id}/cancel`, { token: ctx.customer.accessToken, body: { reason: 'Smoke test' } });
-  return `subtotal $${(b.subtotalCents / 100).toFixed(2)} + delivery $${(b.deliveryFeeCents / 100).toFixed(2)} + service $${(b.serviceFeeCents / 100).toFixed(2)}`;
+  return `subtotal ${gnf(b.subtotalCents)} + delivery ${gnf(b.deliveryFeeCents)} + service ${gnf(b.serviceFeeCents)}`;
 });
 
 await step('package → PIN shown to sender → cancel', async () => {
   const job = await call('POST', '/jobs', {
     token: ctx.customer.accessToken, expect: 201,
     body: {
-      type: 'package', pickup: timesSquare, dropoff: brooklyn, vehicleClass: 'bike',
+      type: 'package', pickup: kaloum, dropoff: kipe, vehicleClass: 'bike',
       package: { recipientName: 'Smoke Recipient', recipientPhone: '+1 212 555 0199', size: 'small' },
     },
   });
@@ -205,10 +218,10 @@ await step('driver sign-up is gated by verification', async () => {
     expect: 201,
     body: { fullName: 'Smoke Driver', email: `driver-${stamp}@smoke.swiftride.test`, password: 'smoke-pass-123', role: 'driver' },
   });
-  await call('PATCH', '/driver/availability', { token: d.accessToken, expect: 403, body: { online: true, lat: 40.75, lng: -73.98 } });
-  await call('PUT', '/driver/vehicle', { token: d.accessToken, body: { vehicleClass: 'economy', make: 'Toyota', model: 'Prius', plateNumber: `SMK${String(stamp).slice(-4)}` } });
+  await call('PATCH', '/driver/availability', { token: d.accessToken, expect: 403, body: { online: true, lat: 9.51, lng: -13.71 } });
+  await call('PUT', '/driver/vehicle', { token: d.accessToken, body: { vehicleClass: 'economy', make: 'Toyota', model: 'Prius', plateNumber: `RC ${String(stamp).slice(-4)} SM` } });
   const p = await call('POST', '/driver/documents', { token: d.accessToken, expect: 201, body: { docType: 'drivers_license', fileUrl: 'https://example.com/license.pdf' } });
-  await call('POST', '/jobs', { token: d.accessToken, expect: 403, body: { type: 'ride', pickup: timesSquare, dropoff: brooklyn, vehicleClass: 'economy' } });
+  await call('POST', '/jobs', { token: d.accessToken, expect: 403, body: { type: 'ride', pickup: kaloum, dropoff: kipe, vehicleClass: 'economy' } });
   return `status ${p.verificationStatus}; missing ${p.missingDocuments.join(', ')}`;
 });
 

@@ -35,7 +35,7 @@ export async function createJob(user, input) {
         ? (await one('SELECT count(*) AS n FROM promo_redemptions WHERE promo_id = $1 AND user_id = $2', [promo.id, user.id], db)).n
         : 0;
       const base = type === 'food' ? option.breakdown.subtotalCents : option.totalCents;
-      const result = evaluatePromo(promo, { subtotalCents: base, jobType: type, userUses: uses });
+      const result = evaluatePromo(promo, { subtotalCents: base, jobType: type, userUses: uses, currency: quote.currency });
       if (!result.ok) throw unprocessable(result.reason);
       discountCents = result.discountCents;
       promoId = promo.id;
@@ -48,7 +48,7 @@ export async function createJob(user, input) {
       const r = redemption({
         requestedPoints: usePoints, balance: account?.points_balance ?? 0,
         fareCents: option.totalCents - discountCents,
-        centsPerPoint: rewards.cents_per_point, minRedeemPoints: rewards.min_redeem_points,
+        centsPerPoint: rewards.minor_per_point_redeemed, minRedeemPoints: rewards.min_redeem_points,
       });
       pointsRedeemed = r.points;
       discountCents += r.cents;
@@ -216,7 +216,7 @@ async function settleCompletedJob(db, job) {
     [job.customer_id],
     db,
   );
-  const points = pointsForFare(charged, { pointsPerDollar: rewards.points_per_dollar, tier: account.tier });
+  const points = pointsForFare(charged, { minorPerPoint: rewards.minor_per_point_earned, tier: account.tier });
   if (points > 0) {
     const lifetime = account.lifetime_points + points;
     await db.query(

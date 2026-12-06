@@ -52,9 +52,9 @@ class _InsightsScreenState extends State<InsightsScreen> {
               SectionCard(
                 title: 'Daily sales',
                 child: BarChart(
-                  values: [for (final x in daily) asInt(x['salesCents']) / 100],
+                  values: [for (final x in daily) asInt(x['salesCents']).toDouble()],
                   labels: [for (final x in daily) '${x['day']}'.substring(5, 10)],
-                  format: (v) => money((v * 100).round()),
+                  format: (v) => money(v.round()),
                 ),
               ),
               const SizedBox(height: 16),

@@ -7,7 +7,7 @@ class AppConfig {
 
   static String get apiBase => '$apiUrl/api/v1';
 
-  /// Default map centre (Times Square) until the device location is known.
-  static const double defaultLat = 40.7580;
-  static const double defaultLng = -73.9855;
+  /// Default map centre (Kaloum, Conakry) until the device location is known.
+  static const double defaultLat = 9.5092; // Kaloum, Conakry
+  static const double defaultLng = -13.7122;
 }

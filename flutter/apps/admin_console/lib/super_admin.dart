@@ -365,8 +365,8 @@ class _ZoneDialogState extends State<_ZoneDialog> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _city = TextEditingController();
-  final _currency = TextEditingController(text: 'USD');
-  final _timezone = TextEditingController(text: 'America/New_York');
+  final _currency = TextEditingController(text: 'GNF');
+  final _timezone = TextEditingController(text: 'Africa/Conakry');
   final _points = TextEditingController();
   bool _busy = false;
 

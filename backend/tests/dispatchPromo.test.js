@@ -56,7 +56,7 @@ test('fixed promo never exceeds the order', () => {
 
 test('promo rejections explain why', () => {
   assert.equal(evaluatePromo(promo, { subtotalCents: 3000, jobType: 'food' }).ok, false);
-  assert.equal(evaluatePromo(promo, { subtotalCents: 500, jobType: 'ride' }).reason, 'Minimum order is $10.00');
+  assert.equal(evaluatePromo(promo, { subtotalCents: 500, jobType: 'ride', currency: 'USD' }).reason, 'Minimum order is $10.00');
   assert.equal(evaluatePromo(promo, { subtotalCents: 3000, jobType: 'ride', userUses: 1 }).ok, false);
   assert.equal(evaluatePromo({ ...promo, valid_to: '2021-01-01' }, { subtotalCents: 3000, jobType: 'ride' }).reason, 'This code has expired');
 });

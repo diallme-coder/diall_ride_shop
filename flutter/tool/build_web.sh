@@ -31,7 +31,7 @@ flutter create --platforms=web --project-name "$NAME" . >/dev/null
 
 MAPS_ENABLED=false
 if [ -n "${GOOGLE_MAPS_WEB_KEY:-}" ]; then
-  sed -i.bak "s#<!--MAPS_SCRIPT-->#<script src=\"https://maps.googleapis.com/maps/api/js?key=${GOOGLE_MAPS_WEB_KEY}\"></script>#" web/index.html
+  sed -i.bak "s#<!--MAPS_SCRIPT-->#<script src=\"https://maps.googleapis.com/maps/api/js?key=${GOOGLE_MAPS_WEB_KEY}&language=fr&region=GN\"></script>#" web/index.html
   rm -f web/index.html.bak
   MAPS_ENABLED=true
 fi

@@ -143,7 +143,7 @@ class _ItemDialogState extends State<_ItemDialog> {
   final _form = GlobalKey<FormState>();
   late final _name = TextEditingController(text: widget.item?.name);
   late final _description = TextEditingController(text: widget.item?.description);
-  late final _price = TextEditingController(text: widget.item == null ? '' : (widget.item!.priceCents / 100).toStringAsFixed(2));
+  late final _price = TextEditingController(text: widget.item == null ? '' : amountInput(widget.item!.priceCents));
   late final _image = TextEditingController(text: widget.item?.imageUrl);
   late String? _categoryId = widget.item?.categoryId ?? (widget.categories.isEmpty ? null : '${widget.categories.first['id']}');
   bool _busy = false;
@@ -154,7 +154,7 @@ class _ItemDialogState extends State<_ItemDialog> {
     final body = {
       'name': _name.text.trim(),
       'description': _description.text.trim(),
-      'priceCents': (double.parse(_price.text.trim()) * 100).round(),
+      'priceCents': parseAmount(_price.text)!,
       'categoryId': _categoryId,
       if (_image.text.trim().isNotEmpty) 'imageUrl': _image.text.trim(),
     };
@@ -188,10 +188,10 @@ class _ItemDialogState extends State<_ItemDialog> {
               TextFormField(
                 controller: _price,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(labelText: 'Price', prefixText: '\$ '),
+                decoration: const InputDecoration(labelText: 'Price', suffixText: kCurrency),
                 validator: (v) {
-                  final p = double.tryParse((v ?? '').trim());
-                  return p == null || p < 0 || p > 1000 ? 'Enter a price between 0 and 1000' : null;
+                  final p = parseAmount(v ?? '');
+                  return p == null || p < 0 || p > 10000000 ? 'Enter a price up to 10 000 000 GNF' : null;
                 },
               ),
               TextFormField(controller: _image, decoration: const InputDecoration(labelText: 'Photo link (optional)')),

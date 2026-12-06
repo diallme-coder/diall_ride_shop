@@ -87,7 +87,7 @@ class _BookingExtrasCardState extends State<BookingExtrasCard> {
         SwitchListTile(
           secondary: const Icon(Icons.stars_outlined),
           title: const Text('Use reward points'),
-          subtitle: Text(points >= 100 ? '$points points available (100 pts = \$1)' : 'You need 100 points to redeem ($points now)'),
+          subtitle: Text(points >= 100 ? '$points points available (100 pts = 1 000 GNF)' : 'You need 100 points to redeem ($points now)'),
           value: extras.usePoints && points >= 100,
           onChanged: points >= 100
               ? (v) {

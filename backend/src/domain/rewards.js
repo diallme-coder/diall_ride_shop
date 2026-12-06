@@ -18,17 +18,20 @@ export function nextTier(lifetimePoints) {
   return next ? { tier: next.tier, pointsNeeded: next.minLifetime - lifetimePoints } : null;
 }
 
-/** Points earned for a completed fare: whole dollars x points-per-dollar x tier multiplier. */
-export function pointsForFare(fareCents, { pointsPerDollar = 1, tier = 'bronze' } = {}) {
+/**
+ * Points earned for a completed fare (minor units): one point per `minorPerPoint`
+ * (1000 GNF by default), times the tier multiplier.
+ */
+export function pointsForFare(fare, { minorPerPoint = 1000, tier = 'bronze' } = {}) {
   const multiplier = TIERS.find((t) => t.tier === tier)?.multiplier ?? 1;
-  return Math.floor(Math.floor(fareCents / 100) * pointsPerDollar * multiplier);
+  return Math.floor(Math.floor(fare / minorPerPoint) * multiplier);
 }
 
 /**
  * How many points to burn against a fare. Never more than the balance, never more than the fare,
  * and nothing below the minimum redemption.
  */
-export function redemption({ requestedPoints, balance, fareCents, centsPerPoint = 1, minRedeemPoints = 100 }) {
+export function redemption({ requestedPoints, balance, fareCents, centsPerPoint = 10, minRedeemPoints = 100 }) {
   if (!requestedPoints || requestedPoints < minRedeemPoints) return { points: 0, cents: 0 };
   const maxByFare = Math.floor(fareCents / centsPerPoint);
   const points = Math.min(requestedPoints, balance, maxByFare);

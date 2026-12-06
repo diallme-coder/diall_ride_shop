@@ -78,7 +78,7 @@ class _PromoDialogState extends State<_PromoDialog> {
   final Set<String> _jobTypes = {'ride', 'food', 'package'};
   bool _busy = false;
 
-  int? _cents(TextEditingController c) => double.tryParse(c.text.trim()) == null ? null : (double.parse(c.text.trim()) * 100).round();
+  int? _cents(TextEditingController c) => parseAmount(c.text);
 
   Future<void> _save() async {
     if (!_form.currentState!.validate() || _jobTypes.isEmpty) return;
@@ -110,7 +110,7 @@ class _PromoDialogState extends State<_PromoDialog> {
     String? number(String? v, {bool required = false, bool integer = false}) {
       final t = (v ?? '').trim();
       if (t.isEmpty) return required ? 'Required' : null;
-      final n = integer ? int.tryParse(t) : double.tryParse(t);
+      final n = integer ? int.tryParse(t) : parseAmount(t);
       return n == null || n <= 0 ? 'Enter a positive number' : null;
     }
 
@@ -138,7 +138,7 @@ class _PromoDialogState extends State<_PromoDialog> {
               TextFormField(
                 controller: _value,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(labelText: _type == 'percent' ? 'Percent (1–100)' : 'Amount in \$'),
+                decoration: InputDecoration(labelText: _type == 'percent' ? 'Percent (1–100)' : 'Amount in GNF'),
                 validator: (v) {
                   final err = number(v, required: true, integer: _type == 'percent');
                   if (err != null) return err;
@@ -146,8 +146,8 @@ class _PromoDialogState extends State<_PromoDialog> {
                 },
               ),
               if (_type == 'percent')
-                TextFormField(controller: _max, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Maximum discount in \$ (optional)'), validator: number),
-              TextFormField(controller: _min, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Minimum order in \$ (optional)'), validator: number),
+                TextFormField(controller: _max, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Maximum discount in GNF (optional)'), validator: number),
+              TextFormField(controller: _min, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Minimum order in GNF (optional)'), validator: number),
               TextFormField(controller: _limit, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Total uses allowed (optional)'), validator: (v) => number(v, integer: true)),
               TextFormField(controller: _perUser, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Uses per customer'), validator: (v) => number(v, required: true, integer: true)),
               TextFormField(controller: _days, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Expires after how many days? (optional)'), validator: (v) => number(v, integer: true)),
@@ -235,7 +235,7 @@ class _RuleDialog extends StatefulWidget {
 class _RuleDialogState extends State<_RuleDialog> {
   final _form = GlobalKey<FormState>();
   late final Map<String, TextEditingController> _c = {
-    for (final f in PricingScreen._fields) f.$1: TextEditingController(text: (asInt(widget.rule[f.$1]) / 100).toStringAsFixed(2)),
+    for (final f in PricingScreen._fields) f.$1: TextEditingController(text: amountInput(asInt(widget.rule[f.$1]))),
     'surgeCap': TextEditingController(text: '${widget.rule['surgeCap']}'),
   };
   late bool _active = widget.rule['isActive'] == true;
@@ -246,7 +246,7 @@ class _RuleDialogState extends State<_RuleDialog> {
     setState(() => _busy = true);
     try {
       await SwiftScope.of(context).api.patch('/admin/pricing/${widget.rule['id']}', {
-        for (final f in PricingScreen._fields) f.$1: (double.parse(_c[f.$1]!.text.trim()) * 100).round(),
+        for (final f in PricingScreen._fields) f.$1: parseAmount(_c[f.$1]!.text)!,
         'surgeCap': double.parse(_c['surgeCap']!.text.trim()),
         'isActive': _active,
       });
@@ -271,10 +271,10 @@ class _RuleDialogState extends State<_RuleDialog> {
               TextFormField(
                 controller: _c[f.$1],
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(labelText: '${f.$2} (\$)'),
+                decoration: InputDecoration(labelText: f.$2, suffixText: kCurrency),
                 validator: (v) {
-                  final n = double.tryParse((v ?? '').trim());
-                  return n == null || n < 0 || n > 1000 ? 'Between 0 and 1000' : null;
+                  final n = parseAmount(v ?? '');
+                  return n == null || n < 0 || n > 10000000 ? 'Between 0 and 10 000 000' : null;
                 },
               ),
             TextFormField(

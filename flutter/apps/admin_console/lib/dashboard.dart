@@ -72,10 +72,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
               SectionCard(
                 title: 'Gross bookings per day',
                 child: BarChart(
-                  values: [for (final d in daily) asInt(d['gmvCents']) / 100],
+                  values: [for (final d in daily) asInt(d['gmvCents']).toDouble()],
                   labels: labels,
                   color: SwiftColors.success,
-                  format: (v) => money((v * 100).round()),
+                  format: (v) => money(v.round()),
                 ),
               ),
             ),

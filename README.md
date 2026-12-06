@@ -2,6 +2,11 @@
 
 **Rides, food delivery and package delivery on one platform.** Built with Flutter, Node.js, PostgreSQL + PostGIS and Google Maps.
 
+**SwiftRide operates in Guinea only.** Two service zones: *Grand Conakry* (the peninsula and metro area) and *Guinée*
+(the national border, for trips between towns). Prices are in Guinean francs (GNF, no decimals): a short economy ride in
+Conakry starts at about 20 000 GNF and a Moto (moto-taxi) ride at about 5 000 GNF. Address search only returns places in
+Guinea, and the apps open on Kaloum. Zones and prices can be changed in the Admin console (Pricing) and Super Admin (Service zones).
+
 | App | For | Platforms | Folder |
 |---|---|---|---|
 | **Customer app** | Book rides, order food, send packages, track live, rate, earn rewards | iOS · Android · Web | `flutter/apps/customer_app` |
@@ -43,8 +48,8 @@ cd flutter/apps/customer_app && flutter run --dart-define=API_URL=http://10.0.2.
 ```
 
 `SEED_DEMO=true` + `DEMO_PASSWORD=…` creates demo accounts that all use that password:
-`customer@demo.swiftride.app`, `driver@demo.swiftride.app` (approved, near Times Square) and
-`merchant@demo.swiftride.app` (Midtown Kitchen, open, with a menu), plus the promo code `WELCOME20`.
+`customer@demo.swiftride.app`, `driver@demo.swiftride.app` (approved, in Kaloum) and
+`merchant@demo.swiftride.app` (Chez Fatou, Kaloum, open, with a Guinean menu), plus the promo code `WELCOME20` (20%, up to 20 000 GNF).
 
 ## Google Maps setup
 Enable these on your Google Cloud project:
@@ -53,6 +58,8 @@ Enable these on your Google Cloud project:
 |---|---|---|
 | Server key → `GOOGLE_MAPS_API_KEY` (API) | routes, address search, reverse geocoding | **Routes API, Places API (New), Geocoding API** |
 | Browser key → `GOOGLE_MAPS_WEB_KEY` (web build) | web maps | Maps JavaScript API (restrict to your web domains) |
+
+Restrict the server key to those three APIs, and the browser key to `https://swiftride-*.onrender.com/*`. One key can serve both while testing, but it is then visible in the web apps' source, so give it API restrictions at least.
 | Android / iOS keys (`setup_mobile.sh`) | phone maps | Maps SDK for Android / iOS |
 
 **Without keys everything still works, for free, on OpenStreetMap:** map tiles from openstreetmap.org,
@@ -69,8 +76,8 @@ Web apps build with `flutter/tool/build_web.sh`, which installs Flutter on the b
 | App | URL | Sign in as |
 |---|---|---|
 | Customer (web) | https://swiftride-customer.onrender.com | `customer@demo.swiftride.app` |
-| Driver (web) | https://swiftride-driver.onrender.com | `driver@demo.swiftride.app` (approved, parked at Times Square) |
-| Merchant Portal | https://swiftride-merchant.onrender.com | `merchant@demo.swiftride.app` (Midtown Kitchen) |
+| Driver (web) | https://swiftride-driver.onrender.com | `driver@demo.swiftride.app` (approved, parked in Kaloum) |
+| Merchant Portal | https://swiftride-merchant.onrender.com | `merchant@demo.swiftride.app` (Chez Fatou) |
 | Admin Dashboard + Super Admin | https://swiftride-admin-88cw.onrender.com | `admin@swiftride.app` (Super Admin) · `ops@swiftride.app` (Admin) · `manager@swiftride.app` (Manager) |
 | API | https://swiftride-api-rghi.onrender.com/health | — |
 

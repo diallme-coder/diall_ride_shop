@@ -71,21 +71,21 @@ try {
       throw new Error('SEED_DEMO needs DEMO_PASSWORD or the three DEMO_*_PASSWORD variables');
     }
 
-    const customer = await ensureUser({ role: 'customer', fullName: 'Demo Customer', email: 'customer@demo.swiftride.app', phone: '+12125550101', password: demo(env.DEMO_CUSTOMER_PASSWORD) });
+    const customer = await ensureUser({ role: 'customer', fullName: 'Demo Customer', email: 'customer@demo.swiftride.app', phone: '+224622000101', password: demo(env.DEMO_CUSTOMER_PASSWORD) });
     await client.query('INSERT INTO reward_accounts (user_id) VALUES ($1) ON CONFLICT DO NOTHING', [customer.id]);
 
-    const driver = await ensureUser({ role: 'driver', fullName: 'Demo Driver', email: 'driver@demo.swiftride.app', phone: '+12125550102', password: demo(env.DEMO_DRIVER_PASSWORD) });
+    const driver = await ensureUser({ role: 'driver', fullName: 'Demo Driver', email: 'driver@demo.swiftride.app', phone: '+224622000102', password: demo(env.DEMO_DRIVER_PASSWORD) });
     await client.query('INSERT INTO reward_accounts (user_id) VALUES ($1) ON CONFLICT DO NOTHING', [driver.id]);
     await client.query(
-      `INSERT INTO drivers (user_id, verification_status, reviewed_at, current_location, last_seen_at)
-       VALUES ($1, 'approved', now(), ST_SetSRID(ST_MakePoint(-73.9855, 40.7580), 4326)::geography, now())
+      `INSERT INTO drivers (user_id, zone_id, verification_status, reviewed_at, current_location, last_seen_at)
+       VALUES ($1, '00000000-0000-4000-8000-000000000002', 'approved', now(), ST_SetSRID(ST_MakePoint(-13.7090, 9.5170), 4326)::geography, now())
        ON CONFLICT (user_id) DO NOTHING`,
       [driver.id],
     );
     if (driver.created) {
       await client.query(
         `INSERT INTO vehicles (driver_id, vehicle_class, make, model, year, color, plate_number)
-         VALUES ($1, 'economy', 'Toyota', 'Camry', 2022, 'Black', 'DEMO123')`,
+         VALUES ($1, 'economy', 'Toyota', 'Corolla', 2018, 'Yellow', 'RC 1234 AB')`,
         [driver.id],
       );
       for (const doc of ['drivers_license', 'vehicle_registration', 'insurance', 'profile_photo']) {
@@ -97,22 +97,23 @@ try {
       }
     }
 
-    const owner = await ensureUser({ role: 'merchant', fullName: 'Demo Restaurant Owner', email: 'merchant@demo.swiftride.app', phone: '+12125550103', password: demo(env.DEMO_MERCHANT_PASSWORD) });
+    const owner = await ensureUser({ role: 'merchant', fullName: 'Demo Restaurant Owner', email: 'merchant@demo.swiftride.app', phone: '+224622000103', password: demo(env.DEMO_MERCHANT_PASSWORD) });
     if (owner.created) {
       const { rows } = await client.query(
         `INSERT INTO merchants (owner_user_id, zone_id, name, description, cuisines, phone, address, location, status, is_open, prep_time_min)
-         VALUES ($1, '00000000-0000-4000-8000-000000000001', 'Midtown Kitchen', 'Burgers, bowls and fresh salads',
-                 '{American,Healthy}', '+12125550103', '250 W 43rd St, New York, NY',
-                 ST_SetSRID(ST_MakePoint(-73.9880, 40.7570), 4326)::geography, 'approved', true, 15)
+         VALUES ($1, '00000000-0000-4000-8000-000000000002', 'Chez Fatou', 'Guinean home cooking: rice and sauce, yassa, grilled fish',
+                 '{Guinean,African}', '+224622000103', 'Avenue de la République, Kaloum, Conakry',
+                 ST_SetSRID(ST_MakePoint(-13.7122, 9.5092), 4326)::geography, 'approved', true, 20)
          RETURNING id`,
         [owner.id],
       );
       const merchantId = rows[0].id;
       await client.query(`INSERT INTO merchant_members (merchant_id, user_id, member_role) VALUES ($1, $2, 'owner')`, [merchantId, owner.id]);
       const menu = {
-        Burgers: [['Classic Smash Burger', 'Double patty, cheddar, house sauce', 1295], ['Veggie Burger', 'Black bean patty, avocado', 1195]],
-        Bowls: [['Chicken Rice Bowl', 'Grilled chicken, jasmine rice, greens', 1395], ['Salmon Poke Bowl', 'Salmon, edamame, sesame', 1595]],
-        Sides: [['Fries', 'Sea salt', 495], ['Lemonade', 'Fresh squeezed', 395]],
+        // Prices in Guinean francs (GNF has no minor unit).
+        Mains: [['Riz sauce arachide', 'White rice, peanut sauce with beef', 35000], ['Poulet yassa', 'Marinated chicken, onions, lemon', 45000], ['Fouti', 'Parboiled rice with vegetables and okra', 30000]],
+        Grills: [['Poisson braisé', 'Whole grilled fish, alloco, chilli sauce', 60000], ['Beef brochettes', 'Four skewers with fries', 40000]],
+        Drinks: [['Bissap juice', '50 cl', 10000], ['Ginger juice', '50 cl', 10000]],
       };
       let order = 0;
       for (const [category, items] of Object.entries(menu)) {
@@ -128,7 +129,7 @@ try {
 
     await client.query(
       `INSERT INTO promo_codes (code, description, discount_type, discount_value, max_discount_cents, per_user_limit)
-       VALUES ('WELCOME20', '20% off your first trip or order (up to $10)', 'percent', 20, 1000, 1)
+       VALUES ('WELCOME20', '20% off your first trip or order (up to 20 000 GNF)', 'percent', 20, 20000, 1)
        ON CONFLICT DO NOTHING`,
     );
     console.log('demo data ready (customer@ / driver@ / merchant@demo.swiftride.app)');

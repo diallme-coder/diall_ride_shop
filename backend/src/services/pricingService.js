@@ -7,7 +7,8 @@ import { getSetting } from './settings.js';
 export async function findZone(point, db) {
   const zone = await one(
     `SELECT id, name, currency FROM service_zones
-      WHERE is_active AND ST_Covers(area, ${pointSql(1, 2)}) LIMIT 1`,
+      WHERE is_active AND ST_Covers(area, ${pointSql(1, 2)})
+      ORDER BY ST_Area(area) LIMIT 1` // the most specific zone wins (Grand Conakry before Guinée),
     [point.lat, point.lng],
     db,
   );

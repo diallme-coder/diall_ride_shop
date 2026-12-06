@@ -157,8 +157,8 @@ const ring = z.array(z.tuple([z.number().min(-180).max(180), z.number().min(-90)
 const zoneSchema = z.object({
   name: z.string().trim().min(2).max(80),
   city: z.string().trim().min(2).max(80),
-  currency: z.string().length(3).toUpperCase().default('USD'),
-  timezone: z.string().max(60).default('America/New_York'),
+  currency: z.string().length(3).toUpperCase().default('GNF'),
+  timezone: z.string().max(60).default('Africa/Conakry'),
   polygon: ring, // [[lng, lat], ...] closed ring
 });
 

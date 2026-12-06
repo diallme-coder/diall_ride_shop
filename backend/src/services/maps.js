@@ -19,6 +19,12 @@ const USER_AGENT = 'SwiftRide/1.0 (+https://github.com/diallme-coder/diall_ride_
 const PHOTON = process.env.PHOTON_URL || 'https://photon.komoot.io';
 const OSRM = process.env.OSRM_URL || 'https://router.project-osrm.org';
 
+// SwiftRide operates in Guinea only: searches stay inside the country and default to Conakry.
+const REGION = (process.env.SERVICE_REGION || 'gn').toLowerCase();
+const LANGUAGE = process.env.MAPS_LANGUAGE || 'fr';
+const COUNTRY_BBOX = (process.env.SERVICE_BBOX || '-15.1,7.1,-7.6,12.7').split(',').map(Number); // minLon,minLat,maxLon,maxLat
+const DEFAULT_NEAR = { lat: 9.5092, lng: -13.7122 }; // Kaloum, Conakry
+
 async function fetchJson(url, init = {}) {
   const res = await fetch(url, {
     ...init,
@@ -93,7 +99,10 @@ async function googleAutocomplete(input, near) {
     headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': config.googleMapsKey },
     body: JSON.stringify({
       input,
-      ...(near ? { locationBias: { circle: { center: { latitude: near.lat, longitude: near.lng }, radius: 30000 } } } : {}),
+      includedRegionCodes: [REGION],
+      languageCode: LANGUAGE,
+      regionCode: REGION,
+      locationBias: { circle: { center: { latitude: (near ?? DEFAULT_NEAR).lat, longitude: (near ?? DEFAULT_NEAR).lng }, radius: 50000 } },
     }),
   });
   return (body.suggestions ?? [])
@@ -111,11 +120,10 @@ async function photonAutocomplete(input, near) {
   const url = new URL(`${PHOTON}/api/`);
   url.searchParams.set('q', input);
   url.searchParams.set('limit', '8');
-  url.searchParams.set('lang', 'en');
-  if (near) {
-    url.searchParams.set('lat', String(near.lat));
-    url.searchParams.set('lon', String(near.lng));
-  }
+  url.searchParams.set('lang', LANGUAGE);
+  url.searchParams.set('bbox', COUNTRY_BBOX.join(','));
+  url.searchParams.set('lat', String((near ?? DEFAULT_NEAR).lat));
+  url.searchParams.set('lon', String((near ?? DEFAULT_NEAR).lng));
   const body = await fetchJson(url);
   return (body.features ?? []).filter((f) => f.geometry?.coordinates?.length === 2).map(photonToSuggestion);
 }
@@ -142,8 +150,9 @@ export async function placeDetails(placeId) {
   const osm = decodeOsmPlaceId(placeId);
   if (osm) return osm;
   if (!config.googleMapsKey) throw new HttpError(400, 'Unknown place');
-  const body = await fetchJson(`https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}`, {
+  const body = await fetchJson(`https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}?languageCode=${LANGUAGE}`, {
     headers: { 'X-Goog-Api-Key': config.googleMapsKey, 'X-Goog-FieldMask': 'formattedAddress,location,displayName' },
+    // languageCode keeps addresses in French, as written locally.
   });
   return { address: body.formattedAddress ?? body.displayName?.text ?? '', lat: body.location?.latitude, lng: body.location?.longitude };
 }
@@ -156,6 +165,7 @@ export async function reverseGeocode({ lat, lng }) {
       const url = new URL('https://maps.googleapis.com/maps/api/geocode/json');
       url.searchParams.set('latlng', `${lat},${lng}`);
       url.searchParams.set('key', config.googleMapsKey);
+      url.searchParams.set('language', LANGUAGE);
       const body = await fetchJson(url);
       const address = body.results?.[0]?.formatted_address;
       if (address) return { address, lat, lng };
@@ -164,7 +174,7 @@ export async function reverseGeocode({ lat, lng }) {
     }
   }
   try {
-    const body = await fetchJson(`${PHOTON}/reverse?lat=${lat}&lon=${lng}&lang=en`);
+    const body = await fetchJson(`${PHOTON}/reverse?lat=${lat}&lon=${lng}&lang=${LANGUAGE}`);
     const address = photonLabel(body.features?.[0]?.properties);
     return address ? { address, lat, lng } : fallback;
   } catch (err) {

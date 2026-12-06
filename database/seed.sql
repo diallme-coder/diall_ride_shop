@@ -56,34 +56,14 @@ SELECT v.role_key, v.permission_key
   ) AS v(role_key, permission_key)
  WHERE NOT EXISTS (SELECT 1 FROM role_permissions rp WHERE rp.role_key = v.role_key);
 
--- Launch zone: New York City (approximate bounding area of the five boroughs).
-INSERT INTO service_zones (id, name, city, currency, timezone, area)
-VALUES ('00000000-0000-4000-8000-000000000001', 'New York City', 'New York', 'USD', 'America/New_York',
-        ST_GeogFromText('SRID=4326;MULTIPOLYGON(((-74.26 40.49, -73.70 40.49, -73.70 40.92, -74.26 40.92, -74.26 40.49)))'))
-ON CONFLICT (id) DO NOTHING;
-
-INSERT INTO pricing_rules (zone_id, job_type, vehicle_class, base_fare_cents, per_km_cents,
-                           per_minute_cents, minimum_fare_cents, booking_fee_cents, surge_cap)
-SELECT '00000000-0000-4000-8000-000000000001', v.job_type::job_type, v.vehicle_class::vehicle_class,
-       v.base, v.km, v.min, v.minimum, v.fee, v.cap
-  FROM (VALUES
-    ('ride',    'economy', 250, 110, 35,  800, 250, 3.0),
-    ('ride',    'comfort', 350, 150, 45, 1100, 250, 3.0),
-    ('ride',    'xl',      450, 190, 55, 1400, 250, 3.0),
-    ('package', 'bike',    300,  90, 10,  700, 100, 2.0),
-    ('package', 'economy', 400, 110, 20,  900, 100, 2.0),
-    ('package', 'van',     900, 180, 40, 2500, 200, 2.0),
-    ('food',    'bike',    199,  60,  0,  299,   0, 2.0),
-    ('food',    'economy', 249,  70,  0,  349,   0, 2.0)
-  ) AS v(job_type, vehicle_class, base, km, min, minimum, fee, cap)
-ON CONFLICT (zone_id, job_type, vehicle_class) DO NOTHING;
+-- Service zones and their pricing live in migrations (002_guinea.sql: Grand Conakry + Guinée, GNF).
 
 INSERT INTO platform_settings (key, value) VALUES
   ('commission',  '{"ride": 0.20, "package": 0.20, "food_delivery": 0.10}'),
-  ('service_fee', '{"food_rate": 0.05, "food_min_cents": 99}'),
+  ('service_fee', '{"food_rate": 0.05, "food_min_cents": 2000}'),
   ('dispatch',    '{"search_radius_m": 5000, "offer_timeout_s": 20, "max_rounds": 5, "batch_size": 3}'),
-  ('rewards',     '{"points_per_dollar": 1, "cents_per_point": 1, "min_redeem_points": 100}'),
-  ('support',     '{"email": "support@swiftride.app", "phone": "+1-000-000-0000"}')
+  ('rewards',     '{"minor_per_point_earned": 1000, "minor_per_point_redeemed": 10, "min_redeem_points": 100}'),
+  ('support',     '{"email": "support@swiftride.app", "phone": "+224 600 00 00 00"}')
 ON CONFLICT (key) DO NOTHING;
 
 COMMIT;

@@ -2,9 +2,9 @@ import { one } from '../db.js';
 
 export const SETTING_DEFAULTS = Object.freeze({
   commission: { ride: 0.2, package: 0.2, food_delivery: 0.1 },
-  service_fee: { food_rate: 0.05, food_min_cents: 99 },
+  service_fee: { food_rate: 0.05, food_min_cents: 2000 },
   dispatch: { search_radius_m: 5000, offer_timeout_s: 20, max_rounds: 5, batch_size: 3 },
-  rewards: { points_per_dollar: 1, cents_per_point: 1, min_redeem_points: 100 },
+  rewards: { minor_per_point_earned: 1000, minor_per_point_redeemed: 10, min_redeem_points: 100 },
   support: { email: 'support@swiftride.app', phone: '' },
 });
 

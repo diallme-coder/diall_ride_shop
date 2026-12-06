@@ -6,7 +6,7 @@ const _docTypes = {
   'drivers_license': ('Driver’s license', true),
   'vehicle_registration': ('Vehicle registration', true),
   'insurance': ('Insurance', true),
-  'tlc_license': ('TLC license (NYC)', false),
+  'tlc_license': ('Transport permit', false),
   'background_check': ('Background check', false),
 };
 

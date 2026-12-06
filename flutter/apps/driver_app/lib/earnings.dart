@@ -45,9 +45,9 @@ class _EarningsScreenState extends State<EarningsScreen> {
               SectionCard(
                 title: 'Daily earnings',
                 child: BarChart(
-                  values: [for (final d in daily) asInt(d['netCents']) / 100],
+                  values: [for (final d in daily) asInt(d['netCents']).toDouble()],
                   labels: [for (final d in daily) '${d['day']}'.substring(5, 10)],
-                  format: (v) => money((v * 100).round()),
+                  format: (v) => money(v.round()),
                   color: SwiftColors.success,
                 ),
               ),
