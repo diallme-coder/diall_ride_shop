@@ -79,9 +79,25 @@ await step('menu', async () => {
   return `${m.menu.length} categories, first item ${ctx.item.name} $${(ctx.item.priceCents / 100).toFixed(2)}`;
 });
 
+await step('address search (1821 Andrews Ave)', async () => {
+  const r = await call('GET', '/maps/autocomplete?q=1821%20Andrews%20Ave%20Bronx&lat=40.758&lng=-73.9855', { token: ctx.customer.accessToken });
+  assert.ok(r.items.length > 0, 'no suggestions');
+  const place = await call('GET', `/maps/place/${encodeURIComponent(r.items[0].placeId)}`, { token: ctx.customer.accessToken });
+  assert.ok(Number.isFinite(place.lat) && Number.isFinite(place.lng));
+  return `${r.items.length} suggestions; first: ${place.address} (${place.lat.toFixed(4)}, ${place.lng.toFixed(4)})`;
+});
+
+await step('reverse geocode a pin', async () => {
+  const r = await call('GET', '/maps/reverse?lat=40.758&lng=-73.9855', { token: ctx.customer.accessToken });
+  assert.ok(!r.address.startsWith('Pinned location'), `no street address: ${r.address}`);
+  return r.address;
+});
+
 await step('ride quote', async () => {
   const q = await call('POST', '/quotes', { token: ctx.customer.accessToken, body: { type: 'ride', pickup: timesSquare, dropoff: brooklyn } });
   assert.ok(q.options.length >= 1);
+  assert.notEqual(q.route.source, 'estimate', 'expected a real driving route (Google or OSRM)');
+  assert.ok(q.route.polyline, 'expected a route line to draw');
   ctx.rideQuote = q;
   return `${q.route.distanceM} m via ${q.route.source}; ${q.options.map((o) => `${o.vehicleClass} $${(o.totalCents / 100).toFixed(2)}`).join(', ')}`;
 });
