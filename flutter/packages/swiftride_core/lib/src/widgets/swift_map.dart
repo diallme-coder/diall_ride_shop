@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart' as fm;
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:latlong2/latlong.dart' as ll;
 
 import '../config.dart';
 import '../models.dart';
@@ -19,7 +21,7 @@ class MapPin {
 }
 
 /// Google Map with pickup / drop-off / driver pins and an optional route.
-/// When Google Maps is not configured (MAPS_ENABLED=false) it draws a simple schematic instead.
+/// When Google Maps is not configured (MAPS_ENABLED=false) it uses free OpenStreetMap tiles instead.
 class SwiftMap extends StatefulWidget {
   const SwiftMap({super.key, this.pins = const [], this.route = const [], this.center, this.zoom = 13, this.onCenterChanged, this.showCenterPin = false});
   final List<MapPin> pins;
@@ -84,7 +86,9 @@ class _SwiftMapState extends State<SwiftMap> {
 
   @override
   Widget build(BuildContext context) {
-    if (!AppConfig.mapsEnabled) return _SchematicMap(pins: widget.pins, showCenterPin: widget.showCenterPin);
+    if (!AppConfig.mapsEnabled) {
+      return _OsmMap(pins: widget.pins, route: widget.route, center: _initialCenter, zoom: widget.zoom, onCenterChanged: widget.onCenterChanged, showCenterPin: widget.showCenterPin);
+    }
     final center = _initialCenter;
     return Stack(children: [
       GoogleMap(
@@ -134,81 +138,125 @@ class _SwiftMapState extends State<SwiftMap> {
   }
 }
 
-/// Lightweight stand-in when Google Maps is not configured: pins placed proportionally on a grid.
-class _SchematicMap extends StatelessWidget {
-  const _SchematicMap({required this.pins, required this.showCenterPin});
+/// OpenStreetMap version of [SwiftMap] (no API key, no cost). Tiles © OpenStreetMap contributors.
+class _OsmMap extends StatefulWidget {
+  const _OsmMap({required this.pins, required this.route, required this.center, required this.zoom, this.onCenterChanged, required this.showCenterPin});
   final List<MapPin> pins;
+  final List<GeoPoint> route;
+  final GeoPoint center;
+  final double zoom;
+  final ValueChanged<GeoPoint>? onCenterChanged;
   final bool showCenterPin;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return LayoutBuilder(builder: (context, c) {
-      final lats = pins.map((p) => p.point.lat).toList();
-      final lngs = pins.map((p) => p.point.lng).toList();
-      double norm(double v, List<double> all) {
-        if (all.length < 2) return 0.5;
-        final lo = all.reduce(math.min), hi = all.reduce(math.max);
-        return hi - lo < 1e-9 ? 0.5 : (v - lo) / (hi - lo);
-      }
-
-      return Container(
-        color: scheme.surfaceContainerHighest.withAlpha(120),
-        child: Stack(children: [
-          Positioned.fill(child: CustomPaint(painter: _GridPainter(scheme.outlineVariant))),
-          for (final p in pins)
-            Positioned(
-              left: 24 + norm(p.point.lng, lngs) * (c.maxWidth - 72),
-              top: 24 + (1 - norm(p.point.lat, lats)) * (c.maxHeight - 88),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(
-                  p.kind == PinKind.driver ? Icons.directions_car_filled : Icons.location_on,
-                  size: 32,
-                  color: switch (p.kind) {
-                    PinKind.pickup => SwiftColors.success,
-                    PinKind.dropoff => SwiftColors.danger,
-                    PinKind.driver => SwiftColors.info,
-                    PinKind.store => SwiftColors.accent,
-                    PinKind.other => scheme.primary,
-                  },
-                ),
-                if (p.title != null)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(color: scheme.surface, borderRadius: BorderRadius.circular(6)),
-                    child: Text(p.title!, style: Theme.of(context).textTheme.labelSmall),
-                  ),
-              ]),
-            ),
-          Positioned(
-            right: 8,
-            bottom: 8,
-            child: Text('Map preview — add a Google Maps key for live maps', style: Theme.of(context).textTheme.labelSmall),
-          ),
-          if (showCenterPin) const Center(child: Icon(Icons.location_on, size: 44, color: SwiftColors.danger)),
-        ]),
-      );
-    });
-  }
+  State<_OsmMap> createState() => _OsmMapState();
 }
 
-class _GridPainter extends CustomPainter {
-  _GridPainter(this.color);
-  final Color color;
+class _OsmMapState extends State<_OsmMap> {
+  final _controller = fm.MapController();
+  bool _ready = false;
+  String _pinIds = '';
+
+  static Color _color(PinKind kind) => switch (kind) {
+        PinKind.pickup => SwiftColors.success,
+        PinKind.dropoff => SwiftColors.danger,
+        PinKind.driver => SwiftColors.info,
+        PinKind.store => SwiftColors.accent,
+        PinKind.other => SwiftColors.brand,
+      };
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1;
-    for (double x = 0; x < size.width; x += 40) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+  void didUpdateWidget(_OsmMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final ids = widget.pins.map((p) => p.id).join(',');
+    if (ids != _pinIds) {
+      _pinIds = ids;
+      _fit();
     }
-    for (double y = 0; y < size.height; y += 40) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+  }
+
+  void _fit() {
+    if (!_ready || widget.pins.isEmpty || widget.onCenterChanged != null) return;
+    try {
+      if (widget.pins.length == 1) {
+        final p = widget.pins.first.point;
+        _controller.move(ll.LatLng(p.lat, p.lng), 15);
+        return;
+      }
+      _controller.fitCamera(fm.CameraFit.bounds(
+        bounds: fm.LatLngBounds.fromPoints([for (final p in widget.pins) ll.LatLng(p.point.lat, p.point.lng)]),
+        padding: const EdgeInsets.all(64),
+        maxZoom: 16,
+      ));
+    } catch (_) {
+      // The map may not have a size yet; the next update will fit it.
     }
   }
 
   @override
-  bool shouldRepaint(_GridPainter oldDelegate) => oldDelegate.color != color;
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Stack(children: [
+      fm.FlutterMap(
+        mapController: _controller,
+        options: fm.MapOptions(
+          initialCenter: ll.LatLng(widget.center.lat, widget.center.lng),
+          initialZoom: widget.zoom,
+          onMapReady: () {
+            _ready = true;
+            _pinIds = widget.pins.map((p) => p.id).join(',');
+            _fit();
+          },
+          onPositionChanged: (camera, hasGesture) => widget.onCenterChanged?.call(GeoPoint(camera.center.latitude, camera.center.longitude)),
+        ),
+        children: [
+          fm.TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'app.swiftride'),
+          if (widget.route.length > 1)
+            fm.PolylineLayer(polylines: [
+              fm.Polyline(points: [for (final p in widget.route) ll.LatLng(p.lat, p.lng)], strokeWidth: 5, color: SwiftColors.brand),
+            ]),
+          fm.MarkerLayer(markers: [
+            for (final p in widget.pins)
+              fm.Marker(
+                point: ll.LatLng(p.point.lat, p.point.lng),
+                width: 140,
+                height: p.kind == PinKind.driver ? 36 : 64,
+                alignment: p.kind == PinKind.driver ? Alignment.center : Alignment.topCenter,
+                child: p.kind == PinKind.driver
+                    ? Transform.rotate(
+                        angle: p.rotation * 3.1415926535 / 180,
+                        child: Container(
+                          decoration: BoxDecoration(color: _color(p.kind), shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
+                          padding: const EdgeInsets.all(4),
+                          child: const Icon(Icons.navigation, size: 20, color: Colors.white),
+                        ),
+                      )
+                    : Column(mainAxisSize: MainAxisSize.min, children: [
+                        if (p.title != null)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(6), boxShadow: const [BoxShadow(blurRadius: 3, color: Colors.black26)]),
+                            child: Text(p.title!, style: theme.textTheme.labelSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          ),
+                        Icon(Icons.location_on, size: 36, color: _color(p.kind)),
+                      ]),
+              ),
+          ]),
+        ],
+      ),
+      Positioned(
+        right: 4,
+        bottom: 4,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          color: Colors.white.withAlpha(200),
+          child: const Text('© OpenStreetMap contributors', style: TextStyle(fontSize: 10, color: Colors.black87)),
+        ),
+      ),
+      if (widget.showCenterPin)
+        const IgnorePointer(
+          child: Center(child: Padding(padding: EdgeInsets.only(bottom: 36), child: Icon(Icons.location_on, size: 44, color: SwiftColors.danger))),
+        ),
+    ]);
+  }
 }

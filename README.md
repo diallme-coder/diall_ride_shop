@@ -55,8 +55,10 @@ Enable these on your Google Cloud project:
 | Browser key → `GOOGLE_MAPS_WEB_KEY` (web build) | web maps | Maps JavaScript API (restrict to your web domains) |
 | Android / iOS keys (`setup_mobile.sh`) | phone maps | Maps SDK for Android / iOS |
 
-Without keys everything still works: prices use an offline distance estimate, the address picker offers
-current location and saved places, and maps show a schematic preview.
+**Without keys everything still works, for free, on OpenStreetMap:** map tiles from openstreetmap.org,
+address search and reverse geocoding from Photon (photon.komoot.io), and driving routes from OSRM
+(router.project-osrm.org). Google takes over automatically once the keys are set. The public OSM servers are fine for
+a pilot; for heavy traffic, self-host Photon/OSRM (`PHOTON_URL`, `OSRM_URL`) or switch to Google.
 
 ## Deploy (Render)
 `render.yaml` describes the full stack: Postgres, API, and the four web apps. Render generates `JWT_SECRET`, `SUPERADMIN_PASSWORD` (login `admin@swiftride.app`) and `DEMO_PASSWORD`; read them on the API service's Environment tab, then change the admin password in the app (key icon). Add `GOOGLE_MAPS_API_KEY` (API) and `GOOGLE_MAPS_WEB_KEY` (web apps) in the dashboard when ready.

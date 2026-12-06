@@ -1,3 +1,5 @@
+import { HttpError } from '../lib/errors.js';
+
 export function notFoundHandler(_req, res) {
   res.status(404).json({ error: { message: 'Route not found' } });
 }
@@ -24,7 +26,7 @@ export function errorHandler(err, req, res, _next) {
     details = { constraint: err.constraint };
   }
 
-  if (status >= 500) {
+  if (status >= 500 && !(err instanceof HttpError)) {
     req.log?.error({ err }, 'unhandled error');
     message = 'Something went wrong. Please try again.';
     details = undefined;

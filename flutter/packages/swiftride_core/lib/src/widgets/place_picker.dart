@@ -66,7 +66,7 @@ class _PlacePickerScreenState extends State<_PlacePickerScreen> {
         _notice = null;
       });
     } on ApiException catch (e) {
-      if (mounted) setState(() => _notice = e.status == 503 ? "Address search isn't set up yet. Use your location or drop a pin on the map." : e.message);
+      if (mounted) setState(() => _notice = e.message);
     } finally {
       if (mounted) setState(() => _searching = false);
     }
@@ -169,8 +169,7 @@ class _PlacePickerScreenState extends State<_PlacePickerScreen> {
                   title: const Text('Use my current location'),
                   onTap: _busy ? null : () => _choose(_currentLocation),
                 ),
-                if (AppConfig.mapsEnabled)
-                  ListTile(
+                ListTile(
                     leading: const Icon(Icons.push_pin_outlined),
                     title: const Text('Choose on the map'),
                     onTap: () => setState(() => _mapMode = true),
