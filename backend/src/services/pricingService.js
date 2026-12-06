@@ -5,10 +5,11 @@ import { getRoute } from './maps.js';
 import { getSetting } from './settings.js';
 
 export async function findZone(point, db) {
+  // When zones overlap, the most specific one wins (Grand Conakry before Guinée).
   const zone = await one(
     `SELECT id, name, currency FROM service_zones
       WHERE is_active AND ST_Covers(area, ${pointSql(1, 2)})
-      ORDER BY ST_Area(area) LIMIT 1` // the most specific zone wins (Grand Conakry before Guinée),
+      ORDER BY ST_Area(area) LIMIT 1`,
     [point.lat, point.lng],
     db,
   );
